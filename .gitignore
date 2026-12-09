@@ -1,0 +1,10 @@
+node_modules/
+.npm-cache/
+dist/
+scripts/gridded/
+scripts/sheets/
+scripts/batches/
+scripts/extracted/
+**/__pycache__/
+.DS_Store
+*.log
