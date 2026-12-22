@@ -2,8 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   ACTIVE_CHAPTERS,
+  ALL_FIXED_EXAMS,
   ALL_QUESTIONS,
   BANK_EXAMS,
+  ORIGINAL_SAMPLE_EXAMS,
   QUESTION_MAP,
   QUESTIONS_BY_CHAPTER,
   UNIQUE_DIAGRAM_COUNT,
@@ -12,6 +14,7 @@ import {
   generateCustomExam,
   startFixedExam
 } from "../src/data/exams.js";
+import { SAMPLE_EXTRA_QUESTIONS } from "../src/data/sample_exams.js";
 import { VARIANT_IDS } from "../src/data/variants.js";
 
 const ROOT = "D:\\on-thi-dien-tu-tuong-tu";
@@ -30,6 +33,32 @@ console.log("Numeric variant templates:", VARIANT_IDS.size);
 
 assert(ALL_QUESTIONS.length === 800, `Expected 800 total questions, got ${ALL_QUESTIONS.length}`);
 assert(BANK_EXAMS.length === 4, `Expected 4 fixed exams, got ${BANK_EXAMS.length}`);
+assert(ORIGINAL_SAMPLE_EXAMS.length === 2, `Expected 2 original sample exams, got ${ORIGINAL_SAMPLE_EXAMS.length}`);
+assert(ALL_FIXED_EXAMS.length === 6, `Expected 6 total fixed exams, got ${ALL_FIXED_EXAMS.length}`);
+
+// Verify extra sample questions diagrams & math
+for (const q of SAMPLE_EXTRA_QUESTIONS) {
+  assert(q.stem && q.explanation && q.correct && q.distractors.length >= 2, `Invalid extra sample Q: ${q.id}`);
+  const imgs = q.images ? q.images : q.image ? [q.image] : [];
+  for (const img of imgs) {
+    const p = path.join(PUBLIC_DIR, img);
+    assert(fs.existsSync(p) && fs.statSync(p).size >= 100, `Missing/empty diagram for ${q.id}: ${img}`);
+  }
+}
+
+// Verify both original sample exams (00420 & 00207)
+for (const exam of ORIGINAL_SAMPLE_EXAMS) {
+  const sess = startFixedExam(exam.id, { varyNumbers: false });
+  assert(sess.items.length === 25, `${exam.id} expected 25 questions, got ${sess.items.length}`);
+  assert(new Set(sess.items.map((x) => x.id)).size === 25, `${exam.id} has duplicate questions!`);
+  for (const it of sess.items) {
+    assert(it.options.filter((o) => o.isCorrect).length === 1, `${exam.id} Q#${it.order} (${it.id}) broken correct count`);
+    assert(it.options.some((o) => o.label === it.correctLabel && o.isCorrect), `${exam.id} Q#${it.order} correctLabel mismatch`);
+  }
+  const redone = cloneExamSessionForRedo(sess);
+  assert(redone.examId === sess.examId && redone.items[0].id === sess.items[0].id, `${exam.id} redo mismatch`);
+  console.log(`  Original sample ${exam.id}: 25 unique Qs OK, chapters=${JSON.stringify(exam.distribution)}`);
+}
 
 // Verify fix on 1.188
 const q1188 = QUESTION_MAP.get("1.188");

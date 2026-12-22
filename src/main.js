@@ -2,8 +2,10 @@ import "katex/dist/katex.min.css";
 import "./styles.css";
 
 import {
+  ALL_FIXED_EXAMS,
   ALL_QUESTIONS,
   BANK_EXAMS,
+  ORIGINAL_SAMPLE_EXAMS,
   UNIQUE_DIAGRAM_COUNT,
   buildRetryWrongExam,
   cloneExamSessionForRedo,
@@ -281,11 +283,11 @@ function renderHomeTopbar() {
           <div class="brand-icon" aria-hidden="true">∿</div>
           <div>
             <div class="brand-title">Ôn thi Điện tử tương tự</div>
-            <div class="brand-sub">Form phân hóa đề mẫu • 4 đề chuẩn &amp; Tạo đề ngẫu nhiên</div>
+            <div class="brand-sub">2 đề mẫu gốc • 4 đề chuẩn phân hóa &amp; Tạo đề ngẫu nhiên</div>
           </div>
         </button>
         <nav class="nav-pills" aria-label="Điều hướng chính">
-          <button class="nav-pill ${state.homeTab === "bank" ? "active" : ""}" data-tab="bank">Bộ ${BANK_EXAMS.length} Đề thi</button>
+          <button class="nav-pill ${state.homeTab === "bank" ? "active" : ""}" data-tab="bank">Bộ ${ALL_FIXED_EXAMS.length} Đề thi</button>
           <button class="nav-pill ${state.homeTab === "generator" ? "active" : ""}" data-tab="generator">Tạo đề riêng</button>
           <button class="nav-pill ${state.homeTab === "history" ? "active" : ""}" data-tab="history">Lịch sử (${loadHistory().length})</button>
         </nav>
@@ -301,18 +303,22 @@ function renderExamCard(exam, bestMap) {
     ? `<span class="badge ${best.score >= 5 ? "badge-green" : "badge-amber"}">Cao nhất: ${best.score}/10 (${best.attempts} lần)</span>`
     : `<span class="badge badge-gray">Chưa làm</span>`;
 
+  const badgeClass = exam.isOriginalSample ? "badge-amber" : "badge-emerald";
+  const cardClass = exam.isOriginalSample ? "card exam-card featured" : "card exam-card";
+  const primaryLabel = exam.isOriginalSample ? "Làm đề mẫu gốc" : "Làm đề chuẩn";
+
   return `
-    <article class="card exam-card">
+    <article class="${cardClass}">
       <div>
         <div class="exam-card-top">
-          <span class="badge badge-emerald">${exam.badge}</span>
+          <span class="badge ${badgeClass}">${exam.badge}</span>
           ${scoreBadge}
         </div>
         <h3 class="exam-title">${exam.title}</h3>
         <div class="exam-sub">${exam.subtitle} • ${exam.timeMinutes} phút</div>
       </div>
       <div class="exam-card-actions">
-        <button class="btn btn-primary" data-start-fixed="${exam.id}" data-vary="0">Làm đề chuẩn</button>
+        <button class="btn btn-primary" data-start-fixed="${exam.id}" data-vary="0">${primaryLabel}</button>
         <button class="btn btn-outline btn-sm" data-start-fixed="${exam.id}" data-vary="1" title="Giữ khung 25 câu nhưng tự động đổi số liệu ở các câu tính toán độc lập">Đổi số liệu</button>
       </div>
     </article>
@@ -441,6 +447,7 @@ function renderHistoryPanel() {
 
 function renderHome() {
   const bestMap = getBestByExamId();
+  const completedSampleCount = ORIGINAL_SAMPLE_EXAMS.filter((e) => bestMap.has(e.id)).length;
   const completedExamsCount = BANK_EXAMS.filter((e) => bestMap.has(e.id)).length;
 
   const lastCustom = loadLastCustomExam();
@@ -450,8 +457,21 @@ function renderHome() {
       <section class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Bộ ${BANK_EXAMS.length} Đề thi chuẩn theo form đề mẫu</h2>
-            <p class="section-desc">4 đề thi cố định không trùng câu (25 câu / 60 phút), xây dựng đúng theo cấu trúc phân phối và mức độ phân hóa của đề thi mẫu thực tế — đã hoàn thành ${completedExamsCount}/${BANK_EXAMS.length} đề.</p>
+            <h2 class="section-title">Đề mẫu gốc (${ORIGINAL_SAMPLE_EXAMS.length} đề thi thật nguyên bản)</h2>
+            <p class="section-desc">2 đề thi kết thúc học phần thật nguyên bản (25 câu / 60 phút, giữ nguyên đúng thứ tự câu hỏi và sơ đồ gốc) — đã hoàn thành ${completedSampleCount}/${ORIGINAL_SAMPLE_EXAMS.length} đề.</p>
+          </div>
+        </div>
+
+        <div class="exam-grid">
+          ${ORIGINAL_SAMPLE_EXAMS.map((exam) => renderExamCard(exam, bestMap)).join("")}
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Bộ ${BANK_EXAMS.length} Đề thi chuẩn theo form phân hóa</h2>
+            <p class="section-desc">4 đề thi cố định không trùng câu (25 câu / 60 phút), xây dựng đúng theo cấu trúc phân phối và mức độ phân hóa của 2 đề mẫu gốc — đã hoàn thành ${completedExamsCount}/${BANK_EXAMS.length} đề.</p>
           </div>
         </div>
 
@@ -501,16 +521,17 @@ function renderHome() {
           <div>
             <div class="hero-badge">∿ Kỹ thuật Điện tử tương tự • Form phân hóa đề mẫu • 100% tĩnh không API</div>
             <h1>Luyện thi Trắc nghiệm Kỹ thuật Điện tử tương tự</h1>
-            <p>Bộ 4 đề thi chuẩn và công cụ tạo đề ngẫu nhiên (25 câu / 60 phút) được thiết kế theo đúng cấu trúc phân phối và độ phân hóa (nhận biết – thông hiểu – vận dụng cao) của đề thi mẫu thực tế. Trong lúc làm bài hệ thống ẩn hoàn toàn đáp án — nộp bài xong xem ngay điểm, danh sách câu sai / câu đúng và bấm vào bất kỳ câu nào để xem lời giải chi tiết.</p>
+            <p>Gồm 2 đề mẫu gốc nguyên bản, 4 đề thi chuẩn và công cụ tạo đề ngẫu nhiên (25 câu / 60 phút) bám sát cấu trúc phân phối và độ phân hóa (nhận biết – thông hiểu – vận dụng cao). Trong lúc làm bài hệ thống ẩn hoàn toàn đáp án — nộp bài xong xem ngay điểm, danh sách câu sai / câu đúng và bấm vào bất kỳ câu nào để xem lời giải chi tiết.</p>
             <div class="hero-actions">
               <button class="btn btn-white" data-action="quick-custom">∿ Tạo đề ngẫu nhiên 25 câu</button>
-              <button class="btn btn-ghost-light" data-start-fixed="de-1" data-vary="0">Bắt đầu từ Đề 1</button>
+              <button class="btn btn-ghost-light" data-start-fixed="mau-goc-00420" data-vary="0">Làm Đề mẫu gốc 00420</button>
+              <button class="btn btn-ghost-light" data-start-fixed="de-1" data-vary="0">Làm Đề chuẩn số 1</button>
             </div>
           </div>
           <div class="hero-stats">
             <div class="stat-box">
-              <div class="stat-num">${BANK_EXAMS.length}</div>
-              <div class="stat-label">Đề chuẩn theo form mẫu</div>
+              <div class="stat-num">${ORIGINAL_SAMPLE_EXAMS.length} + ${BANK_EXAMS.length}</div>
+              <div class="stat-label">Đề mẫu gốc &amp; Đề chuẩn phân hóa</div>
             </div>
             <div class="stat-box">
               <div class="stat-num">${ALL_QUESTIONS.length}</div>

@@ -7,6 +7,7 @@ import { CH1_QUESTIONS } from "./ch1.js";
 import { CH2_4_QUESTIONS } from "./ch2_4.js";
 import { CH5_10_QUESTIONS } from "./ch5_10.js";
 import { SUPPLEMENTARY_QUESTIONS } from "./supplementary.js";
+import { ORIGINAL_SAMPLE_EXAM_DEFS, SAMPLE_EXTRA_QUESTIONS } from "./sample_exams.js";
 import { applyNumericVariant, createRng, shuffleWithRng } from "./variants.js";
 
 export const ACTIVE_CHAPTERS = [1, 2, 3, 4, 5, 6, 7, 8, 10];
@@ -68,8 +69,18 @@ export const ALL_QUESTIONS = [
 
 export const QUESTION_MAP = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
 
+const SAMPLE_QUESTION_MAP = new Map([
+  ...ALL_QUESTIONS.map((q) => [q.id, q]),
+  ...SAMPLE_EXTRA_QUESTIONS.map((q) => [
+    q.id,
+    { ...q, difficulty: q.difficulty || classifyQuestionDifficulty(q) }
+  ])
+]);
+
 export const UNIQUE_DIAGRAM_COUNT = new Set(
-  ALL_QUESTIONS.flatMap((q) => (q.images ? q.images : q.image ? [q.image] : []))
+  [...ALL_QUESTIONS, ...SAMPLE_EXTRA_QUESTIONS].flatMap((q) =>
+    q.images ? q.images : q.image ? [q.image] : []
+  )
 ).size;
 
 export const QUESTIONS_BY_CHAPTER = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: [], 10: [] };
@@ -205,6 +216,32 @@ function buildFixedBankExams() {
 }
 
 export const BANK_EXAMS = buildFixedBankExams();
+
+function buildOriginalSampleExams() {
+  return ORIGINAL_SAMPLE_EXAM_DEFS.map((def) => {
+    const questions = def.questionIds.map((qid) => {
+      const q = SAMPLE_QUESTION_MAP.get(qid);
+      if (!q) throw new Error(`Không tìm thấy câu hỏi đề mẫu gốc: ${qid}`);
+      return q;
+    });
+    const dist = {};
+    const difficultyDist = { 1: 0, 2: 0, 3: 0 };
+    for (const q of questions) {
+      dist[q.chapter] = (dist[q.chapter] || 0) + 1;
+      difficultyDist[q.difficulty] = (difficultyDist[q.difficulty] || 0) + 1;
+    }
+    return {
+      ...def,
+      isOriginalSample: true,
+      distribution: dist,
+      difficultyDistribution: difficultyDist,
+      questions
+    };
+  });
+}
+
+export const ORIGINAL_SAMPLE_EXAMS = buildOriginalSampleExams();
+export const ALL_FIXED_EXAMS = [...ORIGINAL_SAMPLE_EXAMS, ...BANK_EXAMS];
 
 // Phân phối chương + phân hóa 3 mức độ khó cho bộ Tạo đề ngẫu nhiên
 export function buildSampleFormTierPlan(totalCount = 25, rng = Math.random) {
@@ -390,7 +427,7 @@ function prepareQuestionItem(rawQ, index, rng, varyNumbers) {
 }
 
 export function startFixedExam(examId, { varyNumbers = false } = {}) {
-  const def = BANK_EXAMS.find((e) => e.id === examId);
+  const def = ALL_FIXED_EXAMS.find((e) => e.id === examId);
   if (!def) throw new Error(`Không tìm thấy đề: ${examId}`);
   const seed = varyNumbers ? ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0) : def.seed;
   const rng = createRng(seed);
