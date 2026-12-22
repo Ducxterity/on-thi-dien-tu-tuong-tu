@@ -6,6 +6,7 @@ import {
   BANK_EXAMS,
   UNIQUE_DIAGRAM_COUNT,
   buildRetryWrongExam,
+  cloneExamSessionForRedo,
   generateCustomExam,
   startFixedExam
 } from "./data/exams.js";
@@ -13,6 +14,7 @@ import { VARIANT_IDS } from "./data/variants.js";
 import { renderRichText } from "./math.js";
 
 const STORAGE_KEY = "dttt_exam_history_v1";
+const LAST_CUSTOM_KEY = "dttt_last_custom_exam_v1";
 const appEl = document.getElementById("app");
 
 const CUSTOM_PRESETS = [
@@ -75,6 +77,26 @@ function clearHistory() {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
     // noop
+  }
+}
+
+function loadLastCustomExam() {
+  try {
+    const raw = localStorage.getItem(LAST_CUSTOM_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && Array.isArray(parsed.items) && parsed.items.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLastCustomExam(session) {
+  if (!session || !session.isCustom || session.isRetry) return;
+  try {
+    localStorage.setItem(LAST_CUSTOM_KEY, JSON.stringify(cloneExamSessionForRedo(session)));
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn storage
   }
 }
 
@@ -176,7 +198,9 @@ function startTimerIfNeeded() {
 // ==================== EXAM FLOW ====================
 function beginExamSession(session) {
   stopTimer();
-  state.session = session;
+  const cleanSession = cloneExamSessionForRedo(session);
+  saveLastCustomExam(cleanSession);
+  state.session = cleanSession;
   state.answers = {};
   state.flags = new Set();
   state.currentOrder = 1;
@@ -419,6 +443,7 @@ function renderHome() {
   const bestMap = getBestByExamId();
   const completedExamsCount = BANK_EXAMS.filter((e) => bestMap.has(e.id)).length;
 
+  const lastCustom = loadLastCustomExam();
   let tabContent = "";
   if (state.homeTab === "bank") {
     tabContent = `
@@ -439,7 +464,7 @@ function renderHome() {
         <div class="section-header">
           <div>
             <h2 class="section-title">Tạo đề ngẫu nhiên theo đúng form đề mẫu</h2>
-            <p class="section-desc">Muốn luyện thêm đề mới? Bấm 1 lần để sinh ngay đề 25 câu ngẫu nhiên theo đúng phân phối form đề mẫu từ ngân hàng ${ALL_QUESTIONS.length} câu.</p>
+            <p class="section-desc">Muốn luyện thêm đề mới? Bấm 1 lần để sinh ngay đề 25 câu ngẫu nhiên theo đúng phân phối và độ phân hóa form đề mẫu từ ngân hàng ${ALL_QUESTIONS.length} câu.</p>
           </div>
         </div>
         <div class="exam-grid">
@@ -447,10 +472,15 @@ function renderHome() {
             <div>
               <span class="badge badge-emerald">Tự động sinh đề theo form</span>
               <h3 class="exam-title">Tạo đề ngẫu nhiên 25 câu (60 phút)</h3>
-              <p class="exam-sub" style="margin: 6px 0 0;">Bốc ngẫu nhiên theo đúng tỉ lệ form đề thi mẫu, tự động đổi chỉ số các bài tập tính toán và xáo trộn thứ tự phương án.</p>
+              <p class="exam-sub" style="margin: 6px 0 0;">Bốc ngẫu nhiên theo đúng tỉ lệ form đề thi mẫu, tự động đổi chỉ số các bài tập tính toán và xáo trộn thứ tự phương án. Khi bấm <strong>Làm lại đề này</strong> hay <strong>Luyện lại câu sai</strong>, hệ thống giữ nguyên đúng đề hiện tại — chỉ tạo đề mới khi bạn bấm <strong>Tạo đề ngẫu nhiên mới</strong>.</p>
             </div>
             <div class="exam-card-actions">
-              <button class="btn btn-primary" data-action="quick-custom">∿ Tạo đề 25 câu &amp; Làm ngay</button>
+              <button class="btn btn-primary" data-action="quick-custom">∿ Tạo đề ngẫu nhiên mới (25 câu)</button>
+              ${
+                lastCustom
+                  ? `<button class="btn btn-outline btn-sm" data-action="resume-last-custom">Làm lại ${lastCustom.code}</button>`
+                  : ""
+              }
               <button class="btn btn-outline btn-sm" data-tab="generator">Tùy chọn khác</button>
             </div>
           </article>
@@ -751,7 +781,7 @@ function renderResultView() {
                 : ""
             }
             <button type="button" class="btn btn-primary" data-action="redo-exam">Làm lại đề này</button>
-            <button type="button" class="btn btn-soft" data-action="quick-custom">∿ Tạo đề mới (25 câu)</button>
+            <button type="button" class="btn btn-soft" data-action="quick-custom">∿ Tạo đề ngẫu nhiên mới (25 câu)</button>
             <button type="button" class="btn btn-outline" data-action="go-home">Về trang chủ</button>
           </div>
         </div>
@@ -1030,24 +1060,20 @@ appEl.addEventListener("click", (e) => {
       window.scrollTo({ top: 0, behavior: "instant" });
       break;
 
+    case "resume-last-custom": {
+      const saved = loadLastCustomExam();
+      if (saved) beginExamSession(saved);
+      break;
+    }
+
     case "redo-exam":
-      if (!state.result) return;
-      if (state.result.isCustom) {
-        beginExamSession(
-          generateCustomExam({
-            totalCount: state.result.total,
-            varyNumbers: state.result.varyNumbers,
-            timeMinutes: state.session?.timeMinutes ?? 60
-          })
-        );
-      } else {
-        beginExamSession(startFixedExam(state.result.examId, { varyNumbers: state.result.varyNumbers }));
-      }
+      if (!state.session) return;
+      beginExamSession(cloneExamSessionForRedo(state.session));
       break;
 
     case "retry-wrong":
       if (!state.result || state.result.wrongItems.length === 0) return;
-      beginExamSession(buildRetryWrongExam(state.result.wrongItems, state.result.code));
+      beginExamSession(buildRetryWrongExam(state.result.wrongItems, state.session || state.result.code));
       break;
 
     case "expand-wrong":

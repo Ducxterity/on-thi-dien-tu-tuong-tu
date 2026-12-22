@@ -453,39 +453,88 @@ export function generateCustomExam({
   };
 }
 
-export function buildRetryWrongExam(wrongItems, parentTitle) {
-  const seed = ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
-  const rng = createRng(seed);
+export function cloneExamSessionForRedo(session) {
+  if (!session || !Array.isArray(session.items)) {
+    throw new Error("Không có dữ liệu đề thi để làm lại");
+  }
+  return {
+    ...session,
+    distribution: session.distribution ? { ...session.distribution } : undefined,
+    difficultyDistribution: session.difficultyDistribution ? { ...session.difficultyDistribution } : undefined,
+    items: session.items.map((item, idx) => ({
+      order: idx + 1,
+      id: item.id,
+      sourceId: item.sourceId || item.id,
+      chapter: item.chapter,
+      difficulty: item.difficulty,
+      stem: item.stem,
+      images: Array.isArray(item.images) ? [...item.images] : [],
+      isVariant: Boolean(item.isVariant),
+      options: item.options.map((o) => ({
+        label: o.label,
+        text: o.text,
+        isCorrect: Boolean(o.isCorrect)
+      })),
+      correctLabel: item.correctLabel,
+      explanation: item.explanation
+    }))
+  };
+}
+
+export function buildRetryWrongExam(wrongItems, parentSessionOrTitle) {
+  const parentTitle =
+    typeof parentSessionOrTitle === "string"
+      ? parentSessionOrTitle
+      : parentSessionOrTitle?.code || parentSessionOrTitle?.title || "Đề trước";
+  const parentId =
+    typeof parentSessionOrTitle === "object" && parentSessionOrTitle?.examId
+      ? parentSessionOrTitle.examId
+      : "exam";
+  const parentSeed =
+    typeof parentSessionOrTitle === "object" && parentSessionOrTitle?.seed !== undefined
+      ? parentSessionOrTitle.seed
+      : 0;
   const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
 
+  // Giữ nguyên chính xác các câu sai, số liệu và phương án từ đề hiện tại (không đổi sang đề khác)
   const items = wrongItems.map((item, idx) => {
     if (dist[item.chapter] !== undefined) dist[item.chapter]++;
-    const arranged = smartShuffleOptions(
-      item.options.map((o) => ({ text: o.text, isCorrect: o.isCorrect })),
-      rng,
-      false
-    );
-    const options = arranged.map((o, i) => ({
-      label: LABELS[i] || String(i + 1),
+    const options = item.options.map((o) => ({
+      label: o.label,
       text: o.text,
-      isCorrect: o.isCorrect
+      isCorrect: Boolean(o.isCorrect)
     }));
     return {
-      ...item,
       order: idx + 1,
+      id: item.id,
+      sourceId: item.sourceId || item.id,
+      chapter: item.chapter,
+      difficulty: item.difficulty,
+      stem: item.stem,
+      images: Array.isArray(item.images) ? [...item.images] : [],
+      isVariant: Boolean(item.isVariant),
       options,
-      correctLabel: options.find((o) => o.isCorrect)?.label || "A"
+      correctLabel: item.correctLabel || options.find((o) => o.isCorrect)?.label || "A",
+      explanation: item.explanation
     };
   });
 
   return {
-    examId: `retry-${(seed % 9000) + 1000}`,
-    code: "Luyện câu sai",
+    examId: `retry-${parentId}`,
+    code: `Luyện lại (${parentTitle})`,
     title: `Luyện lại ${items.length} câu sai (${parentTitle})`,
     isCustom: true,
-    varyNumbers: false,
-    timeMinutes: Math.max(15, items.length * 2),
-    seed,
+    isRetry: true,
+    varyNumbers: Boolean(
+      typeof parentSessionOrTitle === "object" ? parentSessionOrTitle?.varyNumbers : false
+    ),
+    timeMinutes:
+      typeof parentSessionOrTitle === "object" &&
+      parentSessionOrTitle?.items?.length === items.length &&
+      parentSessionOrTitle?.timeMinutes > 0
+        ? parentSessionOrTitle.timeMinutes
+        : Math.max(15, items.length * 2),
+    seed: parentSeed,
     distribution: dist,
     items
   };

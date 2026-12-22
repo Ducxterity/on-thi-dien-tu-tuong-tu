@@ -7,6 +7,8 @@ import {
   QUESTION_MAP,
   QUESTIONS_BY_CHAPTER,
   UNIQUE_DIAGRAM_COUNT,
+  buildRetryWrongExam,
+  cloneExamSessionForRedo,
   generateCustomExam,
   startFixedExam
 } from "../src/data/exams.js";
@@ -144,6 +146,33 @@ for (const sz of [15, 30, 40]) {
   assert(d[1] >= 1 && d[2] >= 1 && d[3] >= 1, `Custom ${sz} missing difficulty tier`);
   assert(new Set(sess.items.map((x) => x.id)).size === sz, `Custom ${sz} duplicate questions`);
 }
+
+// Verify redo & retry-wrong preserve the exact same questions, stems, options, and order
+const sampleCustom = generateCustomExam({ totalCount: 25, varyNumbers: true, seed: 5160 });
+const redoneCustom = cloneExamSessionForRedo(sampleCustom);
+assert(redoneCustom.examId === sampleCustom.examId, "Redo changed examId!");
+assert(redoneCustom.title === sampleCustom.title, "Redo changed title!");
+assert(redoneCustom.items.length === 25, "Redo changed item count!");
+for (let i = 0; i < 25; i++) {
+  assert(redoneCustom.items[i].id === sampleCustom.items[i].id, `Redo changed Q#${i + 1} id`);
+  assert(redoneCustom.items[i].stem === sampleCustom.items[i].stem, `Redo changed Q#${i + 1} stem`);
+  assert(
+    JSON.stringify(redoneCustom.items[i].options) === JSON.stringify(sampleCustom.items[i].options),
+    `Redo changed Q#${i + 1} options`
+  );
+}
+const retriedAll = buildRetryWrongExam(sampleCustom.items, sampleCustom);
+assert(retriedAll.items.length === 25, "Retry wrong changed item count!");
+for (let i = 0; i < 25; i++) {
+  assert(retriedAll.items[i].id === sampleCustom.items[i].id, `Retry changed Q#${i + 1} id`);
+  assert(retriedAll.items[i].stem === sampleCustom.items[i].stem, `Retry changed Q#${i + 1} stem`);
+  assert(
+    JSON.stringify(retriedAll.items[i].options) === JSON.stringify(sampleCustom.items[i].options),
+    `Retry changed Q#${i + 1} options`
+  );
+}
+const retriedRedone = cloneExamSessionForRedo(retriedAll);
+assert(retriedRedone.examId === retriedAll.examId && retriedRedone.items[0].stem === sampleCustom.items[0].stem, "Redo of retry changed exam!");
 
 // Security / Zero-API check across src/ and index.html
 const srcFiles = [path.join(ROOT, "index.html")];
