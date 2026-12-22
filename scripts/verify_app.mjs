@@ -20,7 +20,7 @@ function assert(cond, msg) {
   if (!cond) errors.push(msg);
 }
 
-console.log("=== VERIFYING ANALOG ELECTRONICS EXAM BANK (SAMPLE FORM) ===");
+console.log("=== VERIFYING ANALOG ELECTRONICS EXAM BANK (STRATIFIED SAMPLE FORM) ===");
 console.log("Total questions:", ALL_QUESTIONS.length);
 console.log("Fixed bank exams:", BANK_EXAMS.length);
 console.log("Unique diagrams:", UNIQUE_DIAGRAM_COUNT);
@@ -51,6 +51,7 @@ for (const q of ALL_QUESTIONS) {
   assert(q.explanation && q.explanation.trim().length > 5, `Empty explanation on ${q.id}`);
   assert(q.correct && q.correct.trim().length > 0, `Empty correct on ${q.id}`);
   assert(Array.isArray(q.distractors) && q.distractors.length >= 2, `Too few distractors on ${q.id}`);
+  assert([1, 2, 3].includes(q.difficulty), `Invalid difficulty on ${q.id}: ${q.difficulty}`);
   const imgs = q.images ? q.images : q.image ? [q.image] : [];
   for (const img of imgs) {
     const p = path.join(PUBLIC_DIR, img);
@@ -75,7 +76,13 @@ function countByChapter(items) {
   return c;
 }
 
-function assertSampleForm25(label, items) {
+function countByDifficulty(items) {
+  const d = { 1: 0, 2: 0, 3: 0 };
+  for (const it of items) d[it.difficulty] = (d[it.difficulty] || 0) + 1;
+  return d;
+}
+
+function assertStratifiedSampleForm25(label, items) {
   assert(items.length === 25, `${label} has ${items.length} questions (expected 25)`);
   const c = countByChapter(items);
   assert(c[1] === 8, `${label} expected Ch.1=8, got ${c[1]}`);
@@ -85,15 +92,21 @@ function assertSampleForm25(label, items) {
   assert(c[7] === 0 && c[8] === 0, `${label} expected Ch.7=0 & Ch.8=0, got Ch7=${c[7]}, Ch8=${c[8]}`);
   assert(c[4] + c[6] + c[10] === 3, `${label} expected Ch.4+Ch.6+Ch.10=3, got ${c[4] + c[6] + c[10]}`);
   assert(c[6] >= 1, `${label} expected Ch.6>=1, got ${c[6]}`);
-  return c;
+
+  // Exact 3-tier difficulty stratification (Nhận biết=8, Thông hiểu=11, Vận dụng cao=6)
+  const d = countByDifficulty(items);
+  assert(d[1] === 8, `${label} expected L1(Nhận biết)=8, got ${d[1]}`);
+  assert(d[2] === 11, `${label} expected L2(Thông hiểu)=11, got ${d[2]}`);
+  assert(d[3] === 6, `${label} expected L3(Vận dụng cao)=6, got ${d[3]}`);
+  return { c, d };
 }
 
-// Verify all 4 fixed exams follow exact sample-folder form and have 100 distinct non-overlapping questions
+// Verify all 4 fixed exams follow exact chapter + 3-tier stratification with 100 unique non-overlapping questions
 const coveredByExams = new Set();
 for (const exam of BANK_EXAMS) {
   const sess = startFixedExam(exam.id, { varyNumbers: false });
-  const c = assertSampleForm25(`Fixed ${exam.id}`, sess.items);
-  console.log(`  ${exam.id}:`, c);
+  const { c, d } = assertStratifiedSampleForm25(`Fixed ${exam.id}`, sess.items);
+  console.log(`  ${exam.id}: chapters=${JSON.stringify(c)} | difficulty(L1/L2/L3)=${d[1]}/${d[2]}/${d[3]}`);
   for (const it of sess.items) {
     assert(!coveredByExams.has(it.id), `Question ${it.id} repeated across fixed exams!`);
     coveredByExams.add(it.id);
@@ -105,11 +118,11 @@ for (const exam of BANK_EXAMS) {
 assert(coveredByExams.size === 100, `Fixed exams cover ${coveredByExams.size}/100 unique questions`);
 console.log(`Fixed exams coverage: ${coveredByExams.size}/100 unique questions (0 overlaps)`);
 
-// Verify random generator strictly matches sample form across 40 trials of 25 Qs + scaled sizes (15, 30, 40)
+// Verify random generator strictly matches chapter + 3-tier stratification across 40 trials of 25 Qs + scaled sizes (15, 30, 40)
 const auxSeen = new Set();
 for (let i = 0; i < 40; i++) {
-  const sess = generateCustomExam({ totalCount: 25, varyNumbers: true, seed: 20000 + i * 53 });
-  const c = assertSampleForm25(`Custom25 #${i}`, sess.items);
+  const sess = generateCustomExam({ totalCount: 25, varyNumbers: true, seed: 30000 + i * 59 });
+  const { c } = assertStratifiedSampleForm25(`Custom25 #${i}`, sess.items);
   auxSeen.add(`${c[4]}-${c[6]}-${c[10]}`);
   const idSet = new Set(sess.items.map((x) => x.id));
   assert(idSet.size === 25, `Custom25 #${i} has duplicate questions!`);
@@ -123,10 +136,12 @@ assert(auxSeen.size >= 3, `Expected varied auxiliary profiles in random generato
 for (const sz of [15, 30, 40]) {
   const sess = generateCustomExam({ totalCount: sz, varyNumbers: true, seed: 99000 + sz });
   const c = countByChapter(sess.items);
-  console.log(`Custom ${sz}-Q distribution:`, c);
+  const d = countByDifficulty(sess.items);
+  console.log(`Custom ${sz}-Q: chapters=${JSON.stringify(c)} | difficulty(L1/L2/L3)=${d[1]}/${d[2]}/${d[3]}`);
   assert(sess.items.length === sz, `Custom ${sz} len=${sess.items.length}`);
   assert(c[7] === 0 && c[8] === 0, `Custom ${sz} leaked Ch.7 or Ch.8`);
   assert(c[6] >= 1, `Custom ${sz} expected Ch.6 >= 1`);
+  assert(d[1] >= 1 && d[2] >= 1 && d[3] >= 1, `Custom ${sz} missing difficulty tier`);
   assert(new Set(sess.items.map((x) => x.id)).size === sz, `Custom ${sz} duplicate questions`);
 }
 

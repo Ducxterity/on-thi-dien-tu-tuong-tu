@@ -257,7 +257,7 @@ function renderHomeTopbar() {
           <div class="brand-icon" aria-hidden="true">∿</div>
           <div>
             <div class="brand-title">Ôn thi Điện tử tương tự</div>
-            <div class="brand-sub">Form đề thi mẫu • 4 đề chuẩn &amp; Tạo đề ngẫu nhiên</div>
+            <div class="brand-sub">Form phân hóa đề mẫu • 4 đề chuẩn &amp; Tạo đề ngẫu nhiên</div>
           </div>
         </button>
         <nav class="nav-pills" aria-label="Điều hướng chính">
@@ -304,7 +304,7 @@ function renderGeneratorPanel() {
       <div class="section-header">
         <div>
           <h2 class="section-title">Tạo đề thi ngẫu nhiên theo form đề mẫu</h2>
-          <p class="section-desc">Hệ thống tự động bốc ngẫu nhiên câu hỏi từ ngân hàng theo đúng cấu trúc phân phối của đề thi mẫu, xáo trộn đáp án và tự đổi số liệu bài tập tính toán.</p>
+          <p class="section-desc">Hệ thống tự động bốc ngẫu nhiên câu hỏi từ ngân hàng theo đúng cấu trúc phân phối và mức độ phân hóa (nhận biết – thông hiểu – vận dụng cao) của đề thi mẫu, xáo trộn đáp án và tự đổi số liệu bài tập tính toán.</p>
         </div>
       </div>
 
@@ -324,7 +324,7 @@ function renderGeneratorPanel() {
         <div class="gen-options-box" style="max-width: 740px;">
           <div class="gen-summary">
             <span>Cấu hình đề tự tạo</span>
-            <strong>${total} câu (${pointPerQ}) • Phân phối chuẩn theo form đề mẫu</strong>
+            <strong>${total} câu (${pointPerQ}) • Chuẩn form phân hóa đề mẫu</strong>
           </div>
 
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
@@ -426,7 +426,7 @@ function renderHome() {
         <div class="section-header">
           <div>
             <h2 class="section-title">Bộ ${BANK_EXAMS.length} Đề thi chuẩn theo form đề mẫu</h2>
-            <p class="section-desc">4 đề thi cố định không trùng câu (25 câu / 60 phút), xây dựng đúng theo cấu trúc phân phối của đề thi mẫu thực tế — đã hoàn thành ${completedExamsCount}/${BANK_EXAMS.length} đề.</p>
+            <p class="section-desc">4 đề thi cố định không trùng câu (25 câu / 60 phút), xây dựng đúng theo cấu trúc phân phối và mức độ phân hóa của đề thi mẫu thực tế — đã hoàn thành ${completedExamsCount}/${BANK_EXAMS.length} đề.</p>
           </div>
         </div>
 
@@ -469,9 +469,9 @@ function renderHome() {
       <section class="hero">
         <div class="hero-grid">
           <div>
-            <div class="hero-badge">∿ Kỹ thuật Điện tử tương tự • Form đề thi mẫu • 100% tĩnh không API</div>
+            <div class="hero-badge">∿ Kỹ thuật Điện tử tương tự • Form phân hóa đề mẫu • 100% tĩnh không API</div>
             <h1>Luyện thi Trắc nghiệm Kỹ thuật Điện tử tương tự</h1>
-            <p>Bộ 4 đề thi chuẩn và công cụ tạo đề ngẫu nhiên (25 câu / 60 phút) được thiết kế theo đúng cấu trúc phân phối của đề thi mẫu thực tế. Trong lúc làm bài hệ thống ẩn hoàn toàn đáp án — nộp bài xong xem ngay điểm, danh sách câu sai / câu đúng và bấm vào bất kỳ câu nào để xem lời giải chi tiết.</p>
+            <p>Bộ 4 đề thi chuẩn và công cụ tạo đề ngẫu nhiên (25 câu / 60 phút) được thiết kế theo đúng cấu trúc phân phối và độ phân hóa (nhận biết – thông hiểu – vận dụng cao) của đề thi mẫu thực tế. Trong lúc làm bài hệ thống ẩn hoàn toàn đáp án — nộp bài xong xem ngay điểm, danh sách câu sai / câu đúng và bấm vào bất kỳ câu nào để xem lời giải chi tiết.</p>
             <div class="hero-actions">
               <button class="btn btn-white" data-action="quick-custom">∿ Tạo đề ngẫu nhiên 25 câu</button>
               <button class="btn btn-ghost-light" data-start-fixed="de-1" data-vary="0">Bắt đầu từ Đề 1</button>

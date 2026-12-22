@@ -1,5 +1,8 @@
 // Ngân hàng 800 câu Kỹ thuật Điện tử tương tự (Ch.1–8 & Ch.10, bỏ qua Ch.9)
-// 4 đề cố định x 25 câu (100 câu không trùng lặp) và bộ Tạo đề ngẫu nhiên — đều phân phối theo đúng form đề thi mẫu HUMG
+// 4 đề cố định x 25 câu (100 câu không trùng lặp) và bộ Tạo đề ngẫu nhiên
+// Đều tuân thủ ĐỒNG THỜI:
+//   1) Phân phối chương theo form đề thi mẫu HUMG (00207 & 00420): Ch.1=8, Ch.2=5, Ch.3=4, Ch.5=5, bổ trợ {Ch.4, Ch.6, Ch.10}=3 (Ch.6>=1; Ch.7=0, Ch.8=0)
+//   2) Form phân hóa 3 mức độ khó như đề thi thật: Nhận biết (8 câu = 32%), Thông hiểu/Vận dụng (11 câu = 44%), Vận dụng cao (6 câu = 24%)
 import { CH1_QUESTIONS } from "./ch1.js";
 import { CH2_4_QUESTIONS } from "./ch2_4.js";
 import { CH5_10_QUESTIONS } from "./ch5_10.js";
@@ -20,12 +23,48 @@ export const CHAPTER_NAMES = {
   10: "Chương 10: Nguồn cung cấp một chiều"
 };
 
+// Phân loại độ khó 3 tầng theo đúng chuẩn đề thi HUMG:
+// 1 = Nhận biết (lý thuyết, định nghĩa, nhận dạng sơ đồ/ký hiệu, công thức 1 bước)
+// 2 = Thông hiểu / Vận dụng cơ bản (đọc dạng sóng, xét trạng thái mạch, tính toán 1–2 bước)
+// 3 = Vận dụng cao / Phân hóa 8–10 điểm (tính toán nhiều bước, phân cực BJT/FET, nguồn dòng, OA tổng hợp, ổn áp, hồi tiếp)
+export function classifyQuestionDifficulty(q) {
+  const stem = q.stem || "";
+  const exp = q.explanation || "";
+  const hasImg = Boolean(q.image || (q.images && q.images.length));
+  const numCount = (stem.match(/\d+(?:[.,]\d+)?/g) || []).length;
+  const isCalc =
+    /tính|xác định trị số|giá trị|bằng bao nhiêu|dải thông|điện áp ra|dòng điện|trở kháng|công suất|điện áp vào nhỏ nhất|lớn nhất/i.test(
+      stem
+    );
+  const isMultiStep =
+    /(?:I_B.*I_C|U_\{?GSQ\}?.*I_\{?DQ\}?|f_\{?OL\}?|nguồn dòng|hệ số khuếch đại|trở kháng vào|trở kháng ra|Z_\{?vf|U_\{?imin|U_\{?ramax|ổn áp|chế độ khóa|tải.*mạch|biểu thức tính|lọc dải thông|biến đổi|mạch cộng|mạch trừ)/i.test(
+      stem
+    ) ||
+    (isCalc && (numCount >= 4 || exp.length >= 240));
+  const isRecognition =
+    /phát biểu nào|chú thích nào|câu nào|ký hiệu|cấu tạo|định nghĩa|được phân cực theo|mạch gì|hình nào là|không phải là|tác dụng của|đặc điểm|ưu điểm|nhược điểm|nguyên lý|chức năng|bằng:|là:/i.test(
+      stem
+    );
+
+  if (isMultiStep && (isCalc || hasImg)) return 3;
+  if (isCalc && hasImg && numCount >= 3 && exp.length >= 170) return 3;
+
+  if (!isCalc && !hasImg) return 1;
+  if (isRecognition && !isCalc && exp.length < 220) return 1;
+  if (!isCalc && numCount <= 1 && exp.length < 180) return 1;
+
+  return 2;
+}
+
 export const ALL_QUESTIONS = [
   ...CH1_QUESTIONS,
   ...CH2_4_QUESTIONS,
   ...CH5_10_QUESTIONS,
   ...SUPPLEMENTARY_QUESTIONS
-];
+].map((q) => ({
+  ...q,
+  difficulty: q.difficulty || classifyQuestionDifficulty(q)
+}));
 
 export const QUESTION_MAP = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
 
@@ -34,49 +73,119 @@ export const UNIQUE_DIAGRAM_COUNT = new Set(
 ).size;
 
 export const QUESTIONS_BY_CHAPTER = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: [], 10: [] };
+export const QUESTIONS_BY_CHAPTER_TIER = {};
+for (const ch of ACTIVE_CHAPTERS) {
+  QUESTIONS_BY_CHAPTER_TIER[ch] = { 1: [], 2: [], 3: [] };
+}
 for (const q of ALL_QUESTIONS) {
   if (QUESTIONS_BY_CHAPTER[q.chapter]) {
     QUESTIONS_BY_CHAPTER[q.chapter].push(q);
+    QUESTIONS_BY_CHAPTER_TIER[q.chapter][q.difficulty].push(q);
   }
 }
 
-// Form phân phối rút trực tiếp từ folder đề thi thật HUMG (mã đề 00207 & 00420):
-// - Khung lõi cố định 22/25 câu (88%): Ch.1 = 8 (32%), Ch.2 = 5 (20%), Ch.3 = 4 (16%), Ch.5 = 5 (20%)
-// - 3 câu còn lại (12%) phân bổ vào nhóm chương bổ trợ xuất hiện trong đề mẫu {Ch.4, Ch.6, Ch.10} (Ch.6 >= 1; Ch.7 = 0, Ch.8 = 0)
-const FIXED_MATRIX = [
-  { 1: 8, 2: 5, 3: 4, 4: 1, 5: 5, 6: 2, 7: 0, 8: 0, 10: 0 }, // Đề 1 (25 câu — đúng form mã đề 00207)
-  { 1: 8, 2: 5, 3: 4, 4: 1, 5: 5, 6: 1, 7: 0, 8: 0, 10: 1 }, // Đề 2 (25 câu — form cân bằng 00207 & 00420)
-  { 1: 8, 2: 5, 3: 4, 4: 0, 5: 5, 6: 2, 7: 0, 8: 0, 10: 1 }, // Đề 3 (25 câu — form mã đề 00420 thiên hồi tiếp & nguồn)
-  { 1: 8, 2: 5, 3: 4, 4: 1, 5: 5, 6: 1, 7: 0, 8: 0, 10: 1 }  // Đề 4 (25 câu — form tổng hợp chuẩn)
+// Khung phân hóa 25 câu chuẩn (lõi 22 câu cố định cả chương lẫn 3 mức độ khó):
+// Ch.1 (8): 3 L1 + 3 L2 + 2 L3
+// Ch.2 (5): 1 L1 + 3 L2 + 1 L3
+// Ch.3 (4): 1 L1 + 2 L2 + 1 L3
+// Ch.5 (5): 1 L1 + 3 L2 + 1 L3
+// Cộng lõi (22): 6 L1 + 11 L2 + 5 L3
+// Nhóm bổ trợ {Ch.4, Ch.6, Ch.10} (3): 2 L1 + 0 L2 + 1 L3
+// => Tổng chuẩn mọi đề 25 câu: 8 Nhận biết (32%) + 11 Thông hiểu/Vận dụng (44%) + 6 Vận dụng cao (24%) = 25 câu
+const CORE_TIER_PLAN_25 = {
+  1: { 1: 3, 2: 3, 3: 2 },
+  2: { 1: 1, 2: 3, 3: 1 },
+  3: { 1: 1, 2: 2, 3: 1 },
+  5: { 1: 1, 2: 3, 3: 1 }
+};
+
+// 4 đề cố định theo đúng form phân phối & phân hóa của bộ đề mẫu HUMG (00207 & 00420)
+const FIXED_BLUEPRINTS = [
+  {
+    // Đề 1: đúng form mã đề 00207 (Ch.4=1, Ch.6=2, Ch.10=0)
+    auxTiers: { 4: { 1: 1, 2: 0, 3: 0 }, 6: { 1: 1, 2: 0, 3: 1 }, 10: { 1: 0, 2: 0, 3: 0 } }
+  },
+  {
+    // Đề 2: form cân bằng 00207 & 00420 (Ch.4=1, Ch.6=1, Ch.10=1)
+    auxTiers: { 4: { 1: 1, 2: 0, 3: 0 }, 6: { 1: 1, 2: 0, 3: 0 }, 10: { 1: 0, 2: 0, 3: 1 } }
+  },
+  {
+    // Đề 3: form mã đề 00420 thiên hồi tiếp & nguồn (Ch.4=0, Ch.6=2, Ch.10=1)
+    auxTiers: { 4: { 1: 0, 2: 0, 3: 0 }, 6: { 1: 1, 2: 0, 3: 1 }, 10: { 1: 1, 2: 0, 3: 0 } }
+  },
+  {
+    // Đề 4: form tổng hợp chuẩn (Ch.4=1, Ch.6=1, Ch.10=1)
+    auxTiers: { 4: { 1: 0, 2: 0, 3: 1 }, 6: { 1: 1, 2: 0, 3: 0 }, 10: { 1: 1, 2: 0, 3: 0 } }
+  }
 ];
 
-// Các tổ hợp 3 câu bổ trợ {Ch.4, Ch.6, Ch.10} bám sát đề thi mẫu 00207 & 00420
-const AUX_PROFILES_25 = [
-  { 4: 1, 6: 2, 10: 0 }, // Form 00207
-  { 4: 1, 6: 1, 10: 1 }, // Form cân bằng 00207 / 00420
-  { 4: 0, 6: 2, 10: 1 }, // Form 00420
-  { 4: 0, 6: 1, 10: 2 }  // Biến thể 00420 thiên nguồn
+// Các tổ hợp 3 câu bổ trợ {Ch.4, Ch.6, Ch.10} (luôn có 2 L1 + 1 L3 và Ch.6 >= 1) cho bộ tạo đề ngẫu nhiên 25 câu
+const AUX_TIER_PROFILES_25 = [
+  { 4: { 1: 1, 2: 0, 3: 0 }, 6: { 1: 1, 2: 0, 3: 1 }, 10: { 1: 0, 2: 0, 3: 0 } }, // Form 00207 (4:1, 6:2)
+  { 4: { 1: 0, 2: 0, 3: 1 }, 6: { 1: 2, 2: 0, 3: 0 }, 10: { 1: 0, 2: 0, 3: 0 } }, // Biến thể 00207 (4:1, 6:2)
+  { 4: { 1: 1, 2: 0, 3: 0 }, 6: { 1: 1, 2: 0, 3: 0 }, 10: { 1: 0, 2: 0, 3: 1 } }, // Form cân bằng (4:1, 6:1, 10:1)
+  { 4: { 1: 0, 2: 0, 3: 1 }, 6: { 1: 1, 2: 0, 3: 0 }, 10: { 1: 1, 2: 0, 3: 0 } }, // Form cân bằng (4:1, 6:1, 10:1)
+  { 4: { 1: 1, 2: 0, 3: 0 }, 6: { 1: 0, 2: 0, 3: 1 }, 10: { 1: 1, 2: 0, 3: 0 } }, // Form cân bằng (4:1, 6:1, 10:1)
+  { 4: { 1: 0, 2: 0, 3: 0 }, 6: { 1: 1, 2: 0, 3: 1 }, 10: { 1: 1, 2: 0, 3: 0 } }, // Form 00420 (6:2, 10:1)
+  { 4: { 1: 0, 2: 0, 3: 0 }, 6: { 1: 1, 2: 0, 3: 0 }, 10: { 1: 1, 2: 0, 3: 1 } }  // Biến thể 00420 (6:1, 10:2)
 ];
+
+function buildTierPlan25(auxTiers) {
+  const plan = {};
+  for (const ch of ACTIVE_CHAPTERS) {
+    if (CORE_TIER_PLAN_25[ch]) {
+      plan[ch] = { ...CORE_TIER_PLAN_25[ch] };
+    } else if (auxTiers[ch]) {
+      plan[ch] = { ...auxTiers[ch] };
+    } else {
+      plan[ch] = { 1: 0, 2: 0, 3: 0 };
+    }
+  }
+  return plan;
+}
+
+function summarizePlan(plan) {
+  const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
+  const difficultyDist = { 1: 0, 2: 0, 3: 0 };
+  for (const ch of ACTIVE_CHAPTERS) {
+    for (const lv of [1, 2, 3]) {
+      const n = plan[ch]?.[lv] || 0;
+      dist[ch] += n;
+      difficultyDist[lv] += n;
+    }
+  }
+  return { dist, difficultyDist };
+}
 
 function buildFixedBankExams() {
   const poolRng = createRng(20261222);
   const pools = {};
   const cursors = {};
   for (const ch of ACTIVE_CHAPTERS) {
-    pools[ch] = shuffleWithRng(QUESTIONS_BY_CHAPTER[ch], poolRng);
-    cursors[ch] = 0;
+    pools[ch] = {};
+    cursors[ch] = {};
+    for (const lv of [1, 2, 3]) {
+      pools[ch][lv] = shuffleWithRng(QUESTIONS_BY_CHAPTER_TIER[ch][lv], poolRng);
+      cursors[ch][lv] = 0;
+    }
   }
 
-  return FIXED_MATRIX.map((dist, idx) => {
+  return FIXED_BLUEPRINTS.map((bp, idx) => {
     const num = idx + 1;
+    const plan = buildTierPlan25(bp.auxTiers);
+    const { dist, difficultyDist } = summarizePlan(plan);
     const picked = [];
+
     for (const ch of ACTIVE_CHAPTERS) {
-      const count = dist[ch] || 0;
-      if (count <= 0) continue;
-      const slice = pools[ch].slice(cursors[ch], cursors[ch] + count);
-      cursors[ch] += count;
-      picked.push(...slice);
+      for (const lv of [1, 2, 3]) {
+        const count = plan[ch][lv] || 0;
+        if (count <= 0) continue;
+        const slice = pools[ch][lv].slice(cursors[ch][lv], cursors[ch][lv] + count);
+        cursors[ch][lv] += count;
+        picked.push(...slice);
+      }
     }
+
     const examOrderRng = createRng(8800 + num * 419);
     const questions = shuffleWithRng(picked, examOrderRng);
     return {
@@ -84,11 +193,12 @@ function buildFixedBankExams() {
       num,
       code: `Đề ${num}`,
       title: `Đề thi số ${num}`,
-      subtitle: "25 câu trắc nghiệm • Theo form đề thi mẫu",
-      badge: "Form đề mẫu",
+      subtitle: "25 câu trắc nghiệm • Chuẩn form phân hóa đề mẫu",
+      badge: "Form phân hóa",
       timeMinutes: 60,
       seed: 3100 + num * 197,
       distribution: dist,
+      difficultyDistribution: difficultyDist,
       questions
     };
   });
@@ -96,26 +206,19 @@ function buildFixedBankExams() {
 
 export const BANK_EXAMS = buildFixedBankExams();
 
-// Phân phối câu hỏi cho bộ Tạo đề ngẫu nhiên theo đúng form đề thi mẫu
-export function buildSampleFormCounts(totalCount = 25, rng = Math.random) {
+// Phân phối chương + phân hóa 3 mức độ khó cho bộ Tạo đề ngẫu nhiên
+export function buildSampleFormTierPlan(totalCount = 25, rng = Math.random) {
   const maxPool = [1, 2, 3, 4, 5, 6, 10].reduce((s, ch) => s + QUESTIONS_BY_CHAPTER[ch].length, 0);
   const target = Math.max(10, Math.min(maxPool, Math.floor(totalCount)));
 
-  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
-
   if (target === 25) {
-    counts[1] = 8;
-    counts[2] = 5;
-    counts[3] = 4;
-    counts[5] = 5;
-    const aux = AUX_PROFILES_25[Math.floor(rng() * AUX_PROFILES_25.length)];
-    counts[4] = aux[4];
-    counts[6] = aux[6];
-    counts[10] = aux[10];
-    return counts;
+    const aux = AUX_TIER_PROFILES_25[Math.floor(rng() * AUX_TIER_PROFILES_25.length)];
+    return buildTierPlan25(aux);
   }
 
-  // Với các cỡ đề khác (15, 30, 40 câu...): giữ nguyên tỉ lệ chuẩn của form mẫu (32% / 20% / 16% / 20% + 12% bổ trợ {4,6,10})
+  // Với các cỡ đề khác (15, 30, 40 câu): giữ đúng tỉ lệ chương (32/20/16/20 + 12% bổ trợ)
+  // VÀ đúng tỉ lệ phân hóa 3 tầng (32% L1 / 44% L2 / 24% L3)
+  const chapterCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
   const coreRatios = [
     { ch: 1, ratio: 8 / 25 },
     { ch: 2, ratio: 5 / 25 },
@@ -128,30 +231,28 @@ export function buildSampleFormCounts(totalCount = 25, rng = Math.random) {
   for (const item of coreRatios) {
     const exact = target * item.ratio;
     const base = Math.min(QUESTIONS_BY_CHAPTER[item.ch].length, Math.floor(exact));
-    counts[item.ch] = base;
+    chapterCounts[item.ch] = base;
     assignedCore += base;
     remainders.push({ ch: item.ch, rem: exact - base });
   }
   remainders.sort((a, b) => b.rem - a.rem);
   for (const item of remainders) {
     if (assignedCore >= coreTarget) break;
-    if (counts[item.ch] < QUESTIONS_BY_CHAPTER[item.ch].length) {
-      counts[item.ch] += 1;
+    if (chapterCounts[item.ch] < QUESTIONS_BY_CHAPTER[item.ch].length) {
+      chapterCounts[item.ch] += 1;
       assignedCore += 1;
     }
   }
 
-  // Phần bổ trợ còn lại phân bổ vào {Ch.4, Ch.6, Ch.10}, ưu tiên luôn có ít nhất 1 câu Ch.6 như đề mẫu
   let auxRemaining = target - assignedCore;
-  if (auxRemaining > 0 && counts[6] < QUESTIONS_BY_CHAPTER[6].length) {
-    counts[6] += 1;
+  if (auxRemaining > 0 && chapterCounts[6] < QUESTIONS_BY_CHAPTER[6].length) {
+    chapterCounts[6] += 1;
     auxRemaining -= 1;
   }
-
   const auxChapters = [4, 6, 10];
   const auxWeights = { 4: 1, 6: 2, 10: 1 };
   while (auxRemaining > 0) {
-    const eligible = auxChapters.filter((ch) => counts[ch] < QUESTIONS_BY_CHAPTER[ch].length);
+    const eligible = auxChapters.filter((ch) => chapterCounts[ch] < QUESTIONS_BY_CHAPTER[ch].length);
     if (eligible.length === 0) break;
     const sumW = eligible.reduce((s, ch) => s + auxWeights[ch], 0);
     let r = rng() * sumW;
@@ -163,11 +264,64 @@ export function buildSampleFormCounts(totalCount = 25, rng = Math.random) {
         break;
       }
     }
-    counts[chosen] += 1;
+    chapterCounts[chosen] += 1;
     auxRemaining -= 1;
   }
 
-  return counts;
+  // Phân bổ mục tiêu 3 mức độ khó tổng thể (32% L1, 44% L2, 24% L3) vào các chương
+  const plan = {};
+  for (const ch of ACTIVE_CHAPTERS) plan[ch] = { 1: 0, 2: 0, 3: 0 };
+
+  const targetL1 = Math.round(target * (8 / 25));
+  const targetL3 = Math.round(target * (6 / 25));
+  const targetL2 = target - targetL1 - targetL3;
+  const tierNeeds = { 1: targetL1, 2: targetL2, 3: targetL3 };
+  const chLeft = { ...chapterCounts };
+
+  // Ưu tiên đặt L3 (vận dụng cao) rải đều theo các chương có câu, sau đó L2, rồi L1
+  const tierChapterWeights = {
+    3: { 1: 2, 2: 1, 3: 1, 5: 1, 4: 0.4, 6: 0.6, 10: 0.4 },
+    2: { 1: 3, 2: 3, 3: 2, 5: 3, 4: 0.2, 6: 0.2, 10: 0.2 },
+    1: { 1: 3, 2: 1, 3: 1, 5: 1, 4: 1.5, 6: 1.5, 10: 1.5 }
+  };
+
+  for (const lv of [3, 2, 1]) {
+    while (tierNeeds[lv] > 0) {
+      const eligible = [1, 2, 3, 4, 5, 6, 10].filter(
+        (ch) => chLeft[ch] > 0 && plan[ch][lv] < QUESTIONS_BY_CHAPTER_TIER[ch][lv].length
+      );
+      if (eligible.length === 0) break;
+      const sumW = eligible.reduce((s, ch) => s + (tierChapterWeights[lv][ch] || 0.2) * chLeft[ch], 0);
+      let r = rng() * sumW;
+      let chosen = eligible[eligible.length - 1];
+      for (const ch of eligible) {
+        r -= (tierChapterWeights[lv][ch] || 0.2) * chLeft[ch];
+        if (r <= 0) {
+          chosen = ch;
+          break;
+        }
+      }
+      plan[chosen][lv] += 1;
+      chLeft[chosen] -= 1;
+      tierNeeds[lv] -= 1;
+    }
+  }
+
+  // Fallback nếu còn dư bất kỳ slot chương nào
+  for (const ch of [1, 2, 3, 4, 5, 6, 10]) {
+    while (chLeft[ch] > 0) {
+      const fallback = [2, 1, 3].find((lv) => plan[ch][lv] < QUESTIONS_BY_CHAPTER_TIER[ch][lv].length);
+      if (!fallback) break;
+      plan[ch][fallback] += 1;
+      chLeft[ch] -= 1;
+    }
+  }
+
+  return plan;
+}
+
+export function buildSampleFormCounts(totalCount = 25, rng = Math.random) {
+  return summarizePlan(buildSampleFormTierPlan(totalCount, rng)).dist;
 }
 
 const LABELS = ["A", "B", "C", "D", "E", "F", "G"];
@@ -225,6 +379,7 @@ function prepareQuestionItem(rawQ, index, rng, varyNumbers) {
     id: q.id,
     sourceId: q.sourceId || q.id,
     chapter: q.chapter,
+    difficulty: q.difficulty || classifyQuestionDifficulty(rawQ),
     stem: q.stem,
     images,
     isVariant: Boolean(q.isVariant),
@@ -249,6 +404,7 @@ export function startFixedExam(examId, { varyNumbers = false } = {}) {
     timeMinutes: def.timeMinutes,
     seed,
     distribution: def.distribution,
+    difficultyDistribution: def.difficultyDistribution,
     items
   };
 }
@@ -261,17 +417,21 @@ export function generateCustomExam({
 } = {}) {
   const actualSeed = seed !== null ? (seed >>> 0) : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
   const rng = createRng(actualSeed);
-  const targetCounts = buildSampleFormCounts(totalCount, rng);
+  const tierPlan = buildSampleFormTierPlan(totalCount, rng);
   const selected = [];
   const actualDist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
+  const actualDiffDist = { 1: 0, 2: 0, 3: 0 };
 
   for (const ch of ACTIVE_CHAPTERS) {
-    const avail = QUESTIONS_BY_CHAPTER[ch];
-    const req = Math.max(0, Math.min(avail.length, Number(targetCounts[ch] || 0)));
-    if (req > 0) {
-      const picked = shuffleWithRng(avail, rng).slice(0, req);
-      selected.push(...picked);
-      actualDist[ch] = req;
+    for (const lv of [1, 2, 3]) {
+      const avail = QUESTIONS_BY_CHAPTER_TIER[ch][lv];
+      const req = Math.max(0, Math.min(avail.length, Number(tierPlan[ch]?.[lv] || 0)));
+      if (req > 0) {
+        const picked = shuffleWithRng(avail, rng).slice(0, req);
+        selected.push(...picked);
+        actualDist[ch] += req;
+        actualDiffDist[lv] += req;
+      }
     }
   }
 
@@ -282,12 +442,13 @@ export function generateCustomExam({
   return {
     examId: `custom-${codeTag}`,
     code: `Đề tự tạo #${codeTag}`,
-    title: `Đề ngẫu nhiên #${codeTag} (Theo form đề mẫu)`,
+    title: `Đề ngẫu nhiên #${codeTag} (Form phân hóa đề mẫu)`,
     isCustom: true,
     varyNumbers,
     timeMinutes,
     seed: actualSeed,
     distribution: actualDist,
+    difficultyDistribution: actualDiffDist,
     items
   };
 }
