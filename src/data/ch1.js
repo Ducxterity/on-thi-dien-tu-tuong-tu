@@ -5710,7 +5710,7 @@ export const CH1_QUESTIONS = [
     "correct": "Hình 3: Mở bão hòa",
     "distractors": [
       "Hình 1: Khuếch đại",
-      "Hình 2: Khóa cắt dòng",
+      "Hình 2: Khuếch đại",
       "Hình 4: Mở bão hòa"
     ],
     "orderedOptions": [
@@ -5719,7 +5719,7 @@ export const CH1_QUESTIONS = [
         "isCorrect": false
       },
       {
-        "text": "Hình 2: Khóa cắt dòng",
+        "text": "Hình 2: Khuếch đại",
         "isCorrect": false
       },
       {

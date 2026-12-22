@@ -1,5 +1,5 @@
-// Ngân hàng 800 câu Kỹ thuật Điện tử tương tự (9 chương: Ch.1–8 & Ch.10, bỏ qua Ch.9)
-// 32 đề cố định x 25 câu phủ trọn 100% ngân hàng (không trùng câu giữa các đề, tập trung mạnh Chương 1) và bộ Tạo đề riêng
+// Ngân hàng 800 câu Kỹ thuật Điện tử tương tự (Ch.1–8 & Ch.10, bỏ qua Ch.9)
+// 4 đề cố định x 25 câu (100 câu không trùng lặp) và bộ Tạo đề ngẫu nhiên — đều phân phối theo đúng form đề thi mẫu HUMG
 import { CH1_QUESTIONS } from "./ch1.js";
 import { CH2_4_QUESTIONS } from "./ch2_4.js";
 import { CH5_10_QUESTIONS } from "./ch5_10.js";
@@ -40,45 +40,26 @@ for (const q of ALL_QUESTIONS) {
   }
 }
 
-// Ma trận phân phối 32 đề cố định x 25 câu = đúng 800 câu (mọi đề đủ cả 9 chương, phân phối đa dạng, tập trung mạnh Chương 1)
-// Tổng theo chương: Ch1=345, Ch2=90, Ch3=89, Ch4=52, Ch5=81, Ch6=34, Ch7=40, Ch8=34, Ch10=35 (tổng = 800)
+// Form phân phối rút trực tiếp từ folder đề thi thật HUMG (mã đề 00207 & 00420):
+// - Khung lõi cố định 22/25 câu (88%): Ch.1 = 8 (32%), Ch.2 = 5 (20%), Ch.3 = 4 (16%), Ch.5 = 5 (20%)
+// - 3 câu còn lại (12%) phân bổ vào nhóm chương bổ trợ xuất hiện trong đề mẫu {Ch.4, Ch.6, Ch.10} (Ch.6 >= 1; Ch.7 = 0, Ch.8 = 0)
 const FIXED_MATRIX = [
-  { 1: 12, 2: 2, 3: 3, 4: 1, 5: 2, 6: 1, 7: 1, 8: 1, 10: 2 }, // Đề 1 (25)
-  { 1: 10, 2: 4, 3: 3, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 2 (25)
-  { 1: 11, 2: 3, 3: 2, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 3 (25)
-  { 1: 11, 2: 2, 3: 2, 4: 3, 5: 2, 6: 1, 7: 2, 8: 1, 10: 1 }, // Đề 4 (25)
-  { 1: 12, 2: 3, 3: 2, 4: 1, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 5 (25)
-  { 1: 9,  2: 4, 3: 3, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 6 (25)
-  { 1: 11, 2: 3, 3: 3, 4: 1, 5: 2, 6: 1, 7: 2, 8: 1, 10: 1 }, // Đề 7 (25)
-  { 1: 10, 2: 3, 3: 4, 4: 1, 5: 2, 6: 1, 7: 2, 8: 1, 10: 1 }, // Đề 8 (25)
-  { 1: 11, 2: 3, 3: 3, 4: 1, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 9 (25)
-  { 1: 12, 2: 3, 3: 2, 4: 1, 5: 2, 6: 1, 7: 2, 8: 1, 10: 1 }, // Đề 10 (25)
-  { 1: 9,  2: 4, 3: 3, 4: 2, 5: 2, 6: 2, 7: 1, 8: 1, 10: 1 }, // Đề 11 (25)
-  { 1: 11, 2: 2, 3: 4, 4: 1, 5: 2, 6: 1, 7: 1, 8: 2, 10: 1 }, // Đề 12 (25)
-  { 1: 11, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 1, 8: 2, 10: 2 }, // Đề 13 (25)
-  { 1: 10, 2: 3, 3: 4, 4: 1, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 14 (25)
-  { 1: 11, 2: 3, 3: 2, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 15 (25)
-  { 1: 10, 2: 4, 3: 2, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 16 (25)
-  { 1: 12, 2: 2, 3: 3, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 17 (25)
-  { 1: 10, 2: 3, 3: 3, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 18 (25)
-  { 1: 11, 2: 2, 3: 3, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 19 (25)
-  { 1: 11, 2: 2, 3: 3, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1, 10: 2 }, // Đề 20 (25)
-  { 1: 11, 2: 2, 3: 3, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 21 (25)
-  { 1: 12, 2: 3, 3: 2, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 22 (25)
-  { 1: 10, 2: 3, 3: 3, 4: 1, 5: 3, 6: 1, 7: 2, 8: 1, 10: 1 }, // Đề 23 (25)
-  { 1: 11, 2: 4, 3: 2, 4: 1, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 24 (25)
-  { 1: 11, 2: 2, 3: 3, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 25 (25)
-  { 1: 11, 2: 3, 3: 2, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 26 (25)
-  { 1: 11, 2: 2, 3: 4, 4: 1, 5: 2, 6: 1, 7: 2, 8: 1, 10: 1 }, // Đề 27 (25)
-  { 1: 11, 2: 3, 3: 2, 4: 2, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 28 (25)
-  { 1: 10, 2: 3, 3: 2, 4: 3, 5: 2, 6: 2, 7: 1, 8: 1, 10: 1 }, // Đề 29 (25)
-  { 1: 11, 2: 2, 3: 3, 4: 1, 5: 3, 6: 1, 7: 2, 8: 1, 10: 1 }, // Đề 30 (25)
-  { 1: 11, 2: 2, 3: 4, 4: 1, 5: 3, 6: 1, 7: 1, 8: 1, 10: 1 }, // Đề 31 (25)
-  { 1: 10, 2: 4, 3: 3, 4: 1, 5: 2, 6: 1, 7: 2, 8: 1, 10: 1 }  // Đề 32 (25)
+  { 1: 8, 2: 5, 3: 4, 4: 1, 5: 5, 6: 2, 7: 0, 8: 0, 10: 0 }, // Đề 1 (25 câu — đúng form mã đề 00207)
+  { 1: 8, 2: 5, 3: 4, 4: 1, 5: 5, 6: 1, 7: 0, 8: 0, 10: 1 }, // Đề 2 (25 câu — form cân bằng 00207 & 00420)
+  { 1: 8, 2: 5, 3: 4, 4: 0, 5: 5, 6: 2, 7: 0, 8: 0, 10: 1 }, // Đề 3 (25 câu — form mã đề 00420 thiên hồi tiếp & nguồn)
+  { 1: 8, 2: 5, 3: 4, 4: 1, 5: 5, 6: 1, 7: 0, 8: 0, 10: 1 }  // Đề 4 (25 câu — form tổng hợp chuẩn)
+];
+
+// Các tổ hợp 3 câu bổ trợ {Ch.4, Ch.6, Ch.10} bám sát đề thi mẫu 00207 & 00420
+const AUX_PROFILES_25 = [
+  { 4: 1, 6: 2, 10: 0 }, // Form 00207
+  { 4: 1, 6: 1, 10: 1 }, // Form cân bằng 00207 / 00420
+  { 4: 0, 6: 2, 10: 1 }, // Form 00420
+  { 4: 0, 6: 1, 10: 2 }  // Biến thể 00420 thiên nguồn
 ];
 
 function buildFixedBankExams() {
-  const poolRng = createRng(20261210);
+  const poolRng = createRng(20261222);
   const pools = {};
   const cursors = {};
   for (const ch of ACTIVE_CHAPTERS) {
@@ -90,22 +71,23 @@ function buildFixedBankExams() {
     const num = idx + 1;
     const picked = [];
     for (const ch of ACTIVE_CHAPTERS) {
-      const count = dist[ch];
+      const count = dist[ch] || 0;
+      if (count <= 0) continue;
       const slice = pools[ch].slice(cursors[ch], cursors[ch] + count);
       cursors[ch] += count;
       picked.push(...slice);
     }
-    const examOrderRng = createRng(7700 + num * 389);
+    const examOrderRng = createRng(8800 + num * 419);
     const questions = shuffleWithRng(picked, examOrderRng);
     return {
       id: `de-${num}`,
       num,
       code: `Đề ${num}`,
       title: `Đề thi số ${num}`,
-      subtitle: "25 câu trắc nghiệm • Đủ 9 chương",
-      badge: "Ngân hàng",
+      subtitle: "25 câu trắc nghiệm • Theo form đề thi mẫu",
+      badge: "Form đề mẫu",
       timeMinutes: 60,
-      seed: 2000 + num * 173,
+      seed: 3100 + num * 197,
       distribution: dist,
       questions
     };
@@ -114,65 +96,75 @@ function buildFixedBankExams() {
 
 export const BANK_EXAMS = buildFixedBankExams();
 
-// Tự động tạo phân phối ngẫu nhiên đủ 9 chương (ưu tiên Chương 1 vì Chương 1 dài nhất)
-export function buildRandomNineChapterCounts(totalCount = 25, rng = Math.random, focusMode = "balanced") {
-  const target = Math.max(9, Math.min(ALL_QUESTIONS.length, Math.floor(totalCount)));
+// Phân phối câu hỏi cho bộ Tạo đề ngẫu nhiên theo đúng form đề thi mẫu
+export function buildSampleFormCounts(totalCount = 25, rng = Math.random) {
+  const maxPool = [1, 2, 3, 4, 5, 6, 10].reduce((s, ch) => s + QUESTIONS_BY_CHAPTER[ch].length, 0);
+  const target = Math.max(10, Math.min(maxPool, Math.floor(totalCount)));
 
-  if (focusMode === "ch1_only") {
-    const ch1Avail = QUESTIONS_BY_CHAPTER[1].length;
-    return { 1: Math.min(target, ch1Avail), 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
+
+  if (target === 25) {
+    counts[1] = 8;
+    counts[2] = 5;
+    counts[3] = 4;
+    counts[5] = 5;
+    const aux = AUX_PROFILES_25[Math.floor(rng() * AUX_PROFILES_25.length)];
+    counts[4] = aux[4];
+    counts[6] = aux[6];
+    counts[10] = aux[10];
+    return counts;
   }
 
-  // Trọng số bám sát tỉ trọng thực tế; chế độ ch1_boost tăng thêm tỉ trọng Chương 1
-  const baseWeights =
-    focusMode === "ch1_boost"
-      ? { 1: 780, 2: 65, 3: 65, 4: 38, 5: 60, 6: 22, 7: 28, 8: 22, 10: 25 }
-      : { 1: 420, 2: 90, 3: 89, 4: 52, 5: 81, 6: 34, 7: 40, 8: 34, 10: 35 };
-
-  const counts = {};
-  for (const ch of ACTIVE_CHAPTERS) counts[ch] = 1;
-  let remaining = target - ACTIVE_CHAPTERS.length;
-
-  const jittered = {};
-  for (const ch of ACTIVE_CHAPTERS) {
-    jittered[ch] = baseWeights[ch] * (0.76 + rng() * 0.48);
+  // Với các cỡ đề khác (15, 30, 40 câu...): giữ nguyên tỉ lệ chuẩn của form mẫu (32% / 20% / 16% / 20% + 12% bổ trợ {4,6,10})
+  const coreRatios = [
+    { ch: 1, ratio: 8 / 25 },
+    { ch: 2, ratio: 5 / 25 },
+    { ch: 3, ratio: 4 / 25 },
+    { ch: 5, ratio: 5 / 25 }
+  ];
+  const coreTarget = Math.round(target * (22 / 25));
+  let assignedCore = 0;
+  const remainders = [];
+  for (const item of coreRatios) {
+    const exact = target * item.ratio;
+    const base = Math.min(QUESTIONS_BY_CHAPTER[item.ch].length, Math.floor(exact));
+    counts[item.ch] = base;
+    assignedCore += base;
+    remainders.push({ ch: item.ch, rem: exact - base });
+  }
+  remainders.sort((a, b) => b.rem - a.rem);
+  for (const item of remainders) {
+    if (assignedCore >= coreTarget) break;
+    if (counts[item.ch] < QUESTIONS_BY_CHAPTER[item.ch].length) {
+      counts[item.ch] += 1;
+      assignedCore += 1;
+    }
   }
 
-  const totalBase = ACTIVE_CHAPTERS.reduce((s, ch) => s + baseWeights[ch], 0);
+  // Phần bổ trợ còn lại phân bổ vào {Ch.4, Ch.6, Ch.10}, ưu tiên luôn có ít nhất 1 câu Ch.6 như đề mẫu
+  let auxRemaining = target - assignedCore;
+  if (auxRemaining > 0 && counts[6] < QUESTIONS_BY_CHAPTER[6].length) {
+    counts[6] += 1;
+    auxRemaining -= 1;
+  }
 
-  while (remaining > 0) {
-    let sumW = 0;
-    const eligible = [];
-    for (const ch of ACTIVE_CHAPTERS) {
-      const cap = QUESTIONS_BY_CHAPTER[ch].length;
-      const maxRatio = ch === 1 ? (focusMode === "ch1_boost" ? 0.64 : 0.52) : 1.5 * (baseWeights[ch] / totalBase);
-      const softCap = Math.min(cap, Math.max(2, Math.ceil(maxRatio * target)));
-      if (counts[ch] < softCap) {
-        eligible.push(ch);
-        sumW += jittered[ch];
-      }
-    }
-    if (eligible.length === 0) {
-      for (const ch of ACTIVE_CHAPTERS) {
-        if (counts[ch] < QUESTIONS_BY_CHAPTER[ch].length) {
-          eligible.push(ch);
-          sumW += jittered[ch];
-        }
-      }
-    }
+  const auxChapters = [4, 6, 10];
+  const auxWeights = { 4: 1, 6: 2, 10: 1 };
+  while (auxRemaining > 0) {
+    const eligible = auxChapters.filter((ch) => counts[ch] < QUESTIONS_BY_CHAPTER[ch].length);
     if (eligible.length === 0) break;
-
+    const sumW = eligible.reduce((s, ch) => s + auxWeights[ch], 0);
     let r = rng() * sumW;
     let chosen = eligible[eligible.length - 1];
     for (const ch of eligible) {
-      r -= jittered[ch];
+      r -= auxWeights[ch];
       if (r <= 0) {
         chosen = ch;
         break;
       }
     }
     counts[chosen] += 1;
-    remaining -= 1;
+    auxRemaining -= 1;
   }
 
   return counts;
@@ -254,7 +246,6 @@ export function startFixedExam(examId, { varyNumbers = false } = {}) {
     title: varyNumbers ? `${def.title} (đã đổi số liệu)` : def.title,
     isCustom: false,
     varyNumbers,
-    focusMode: "balanced",
     timeMinutes: def.timeMinutes,
     seed,
     distribution: def.distribution,
@@ -265,13 +256,12 @@ export function startFixedExam(examId, { varyNumbers = false } = {}) {
 export function generateCustomExam({
   totalCount = 25,
   varyNumbers = true,
-  focusMode = "balanced", // "balanced" | "ch1_boost" | "ch1_only"
   timeMinutes = 60,
   seed = null
 } = {}) {
   const actualSeed = seed !== null ? (seed >>> 0) : ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
   const rng = createRng(actualSeed);
-  const targetCounts = buildRandomNineChapterCounts(totalCount, rng, focusMode);
+  const targetCounts = buildSampleFormCounts(totalCount, rng);
   const selected = [];
   const actualDist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 10: 0 };
 
@@ -288,20 +278,13 @@ export function generateCustomExam({
   const ordered = shuffleWithRng(selected, rng);
   const items = ordered.map((q, idx) => prepareQuestionItem(q, idx, rng, varyNumbers));
   const codeTag = String((actualSeed % 9000) + 1000);
-  const modeLabel =
-    focusMode === "ch1_only"
-      ? "Chuyên sâu Chương 1"
-      : focusMode === "ch1_boost"
-        ? "Tăng cường Chương 1"
-        : "Tổng hợp 9 chương";
 
   return {
     examId: `custom-${codeTag}`,
     code: `Đề tự tạo #${codeTag}`,
-    title: `Đề tự tạo #${codeTag} (${modeLabel})`,
+    title: `Đề ngẫu nhiên #${codeTag} (Theo form đề mẫu)`,
     isCustom: true,
     varyNumbers,
-    focusMode,
     timeMinutes,
     seed: actualSeed,
     distribution: actualDist,
@@ -340,7 +323,6 @@ export function buildRetryWrongExam(wrongItems, parentTitle) {
     title: `Luyện lại ${items.length} câu sai (${parentTitle})`,
     isCustom: true,
     varyNumbers: false,
-    focusMode: "balanced",
     timeMinutes: Math.max(15, items.length * 2),
     seed,
     distribution: dist,

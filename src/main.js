@@ -16,30 +16,17 @@ const STORAGE_KEY = "dttt_exam_history_v1";
 const appEl = document.getElementById("app");
 
 const CUSTOM_PRESETS = [
-  { key: "standard", label: "25 câu chuẩn (60 phút)", totalCount: 25, time: 60, focusMode: "balanced" },
-  { key: "ch1_boost", label: "25 câu tăng cường Ch.1 (60 phút)", totalCount: 25, time: 60, focusMode: "ch1_boost" },
-  { key: "ch1_only", label: "25 câu chuyên sâu Ch.1 (50 phút)", totalCount: 25, time: 50, focusMode: "ch1_only" },
-  { key: "quick", label: "15 câu ôn nhanh (35 phút)", totalCount: 15, time: 35, focusMode: "balanced" },
-  { key: "intensive", label: "40 câu tổng ôn (90 phút)", totalCount: 40, time: 90, focusMode: "balanced" }
-];
-
-const BANK_FILTERS = [
-  { key: "all", label: "Tất cả 32 đề" },
-  { key: "1-8", label: "Đề 1–8" },
-  { key: "9-16", label: "Đề 9–16" },
-  { key: "17-24", label: "Đề 17–24" },
-  { key: "25-32", label: "Đề 25–32" },
-  { key: "todo", label: "Chưa làm" },
-  { key: "done", label: "Đã làm" }
+  { key: "standard", label: "25 câu chuẩn theo form (60 phút)", totalCount: 25, time: 60 },
+  { key: "quick", label: "15 câu ôn nhanh (35 phút)", totalCount: 15, time: 35 },
+  { key: "extended", label: "30 câu luyện mở rộng (75 phút)", totalCount: 30, time: 75 },
+  { key: "intensive", label: "40 câu tổng ôn (90 phút)", totalCount: 40, time: 90 }
 ];
 
 const state = {
   view: "home", // "home" | "exam" | "result"
   homeTab: "bank", // "bank" | "generator" | "history"
-  bankFilter: "all",
   customTotalCount: 25,
   customVaryNumbers: true,
-  customFocusMode: "balanced", // "balanced" | "ch1_boost" | "ch1_only"
   customTimeMinutes: 60,
 
   // Active exam session
@@ -232,7 +219,6 @@ function gradeAndFinish(autoSubmitted = false) {
     title: sess.title,
     isCustom: sess.isCustom,
     varyNumbers: sess.varyNumbers,
-    focusMode: sess.focusMode,
     autoSubmitted,
     total,
     correctCount: correctItems.length,
@@ -271,7 +257,7 @@ function renderHomeTopbar() {
           <div class="brand-icon" aria-hidden="true">∿</div>
           <div>
             <div class="brand-title">Ôn thi Điện tử tương tự</div>
-            <div class="brand-sub">Ngân hàng ${ALL_QUESTIONS.length} câu • 9 chương • Không API</div>
+            <div class="brand-sub">Form đề thi mẫu • 4 đề chuẩn &amp; Tạo đề ngẫu nhiên</div>
           </div>
         </button>
         <nav class="nav-pills" aria-label="Điều hướng chính">
@@ -309,33 +295,16 @@ function renderExamCard(exam, bestMap) {
   `;
 }
 
-function getFilteredBankExams(bestMap) {
-  const f = state.bankFilter;
-  if (f === "1-8") return BANK_EXAMS.filter((e) => e.num >= 1 && e.num <= 8);
-  if (f === "9-16") return BANK_EXAMS.filter((e) => e.num >= 9 && e.num <= 16);
-  if (f === "17-24") return BANK_EXAMS.filter((e) => e.num >= 17 && e.num <= 24);
-  if (f === "25-32") return BANK_EXAMS.filter((e) => e.num >= 25 && e.num <= 32);
-  if (f === "todo") return BANK_EXAMS.filter((e) => !bestMap.has(e.id));
-  if (f === "done") return BANK_EXAMS.filter((e) => bestMap.has(e.id));
-  return BANK_EXAMS;
-}
-
 function renderGeneratorPanel() {
   const total = state.customTotalCount;
   const pointPerQ = total === 25 ? "0,4đ/câu" : `${(10 / total).toFixed(2).replace(".", ",")}đ/câu`;
-  const focusSummary =
-    state.customFocusMode === "ch1_only"
-      ? "Chuyên sâu Chương 1 (Linh kiện điện tử)"
-      : state.customFocusMode === "ch1_boost"
-        ? "Đủ 9 chương • Tăng cường mạnh Chương 1"
-        : "Đủ 9 chương ngẫu nhiên • Ưu tiên Chương 1";
 
   return `
     <section class="section">
       <div class="section-header">
         <div>
-          <h2 class="section-title">Tạo đề thi Kỹ thuật Điện tử tương tự riêng</h2>
-          <p class="section-desc">Hệ thống tự động bốc ngẫu nhiên câu hỏi phủ đủ 9 chương (Chương 1–8 và 10, bỏ qua Chương 9) với phân phối linh hoạt như đề thi thật, ưu tiên Chương 1, xáo trộn đáp án và tự đổi số liệu bài tập tính toán.</p>
+          <h2 class="section-title">Tạo đề thi ngẫu nhiên theo form đề mẫu</h2>
+          <p class="section-desc">Hệ thống tự động bốc ngẫu nhiên câu hỏi từ ngân hàng theo đúng cấu trúc phân phối của đề thi mẫu, xáo trộn đáp án và tự đổi số liệu bài tập tính toán.</p>
         </div>
       </div>
 
@@ -345,8 +314,7 @@ function renderGeneratorPanel() {
             (p) =>
               `<button type="button" class="btn ${
                 state.customTotalCount === p.totalCount &&
-                state.customTimeMinutes === p.time &&
-                state.customFocusMode === p.focusMode
+                state.customTimeMinutes === p.time
                   ? "btn-primary"
                   : "btn-soft"
               } btn-sm" data-preset="${p.key}">${p.label}</button>`
@@ -356,26 +324,17 @@ function renderGeneratorPanel() {
         <div class="gen-options-box" style="max-width: 740px;">
           <div class="gen-summary">
             <span>Cấu hình đề tự tạo</span>
-            <strong>${total} câu (${pointPerQ}) • ${focusSummary}</strong>
+            <strong>${total} câu (${pointPerQ}) • Phân phối chuẩn theo form đề mẫu</strong>
           </div>
 
-          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
             <div>
               <label class="field-label" for="sel-custom-count">Số lượng câu hỏi</label>
               <select id="sel-custom-count" class="select-input">
-                <option value="15" ${total === 15 ? "selected" : ""}>15 câu (ôn nhanh)</option>
-                <option value="25" ${total === 25 ? "selected" : ""}>25 câu (chuẩn đề thi học phần)</option>
-                <option value="30" ${total === 30 ? "selected" : ""}>30 câu (luyện mở rộng)</option>
-                <option value="40" ${total === 40 ? "selected" : ""}>40 câu (tổng ôn chuyên sâu)</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="field-label" for="sel-custom-focus">Chế độ phân phối câu hỏi</label>
-              <select id="sel-custom-focus" class="select-input">
-                <option value="balanced" ${state.customFocusMode === "balanced" ? "selected" : ""}>Đủ 9 chương (ưu tiên Chương 1)</option>
-                <option value="ch1_boost" ${state.customFocusMode === "ch1_boost" ? "selected" : ""}>Đủ 9 chương (tăng cường mạnh Chương 1)</option>
-                <option value="ch1_only" ${state.customFocusMode === "ch1_only" ? "selected" : ""}>Chỉ luyện chuyên sâu Chương 1</option>
+                <option value="15" ${total === 15 ? "selected" : ""}>15 câu (ôn nhanh theo form)</option>
+                <option value="25" ${total === 25 ? "selected" : ""}>25 câu (chuẩn đề thi mẫu)</option>
+                <option value="30" ${total === 30 ? "selected" : ""}>30 câu (luyện mở rộng theo form)</option>
+                <option value="40" ${total === 40 ? "selected" : ""}>40 câu (tổng ôn theo form)</option>
               </select>
             </div>
 
@@ -396,7 +355,7 @@ function renderGeneratorPanel() {
             <input type="checkbox" id="chk-vary-numbers" ${state.customVaryNumbers ? "checked" : ""} />
             <div>
               <strong>Tự động đổi chỉ số / số liệu bài tập (${VARIANT_IDS.size} dạng tính toán)</strong>
-              <div class="exam-sub">Tự động thay đổi thông số điện trở vòng màu, tụ điện, β, I<sub>DSS</sub>, U<sub>P</sub>, hồi tiếp âm, công suất chế độ B... để rèn kỹ năng tính toán thực chất.</div>
+              <div class="exam-sub">Tự động thay đổi thông số điện trở vòng màu, tụ điện, β, I<sub>DSS</sub>, U<sub>P</sub>, hồi tiếp âm... để rèn kỹ năng tính toán thực chất.</div>
             </div>
           </label>
 
@@ -462,63 +421,39 @@ function renderHome() {
 
   let tabContent = "";
   if (state.homeTab === "bank") {
-    const visibleExams = getFilteredBankExams(bestMap);
     tabContent = `
       <section class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Tạo đề thi riêng &amp; Luyện chuyên sâu Chương 1</h2>
-            <p class="section-desc">Bấm 1 lần để tạo ngay đề 25 câu mới hoàn toàn hoặc luyện riêng Chương 1 (chương dài nhất của môn học).</p>
+            <h2 class="section-title">Bộ ${BANK_EXAMS.length} Đề thi chuẩn theo form đề mẫu</h2>
+            <p class="section-desc">4 đề thi cố định không trùng câu (25 câu / 60 phút), xây dựng đúng theo cấu trúc phân phối của đề thi mẫu thực tế — đã hoàn thành ${completedExamsCount}/${BANK_EXAMS.length} đề.</p>
           </div>
         </div>
-        <div class="exam-grid">
-          <article class="card exam-card featured">
-            <div>
-              <span class="badge badge-emerald">Tự động sinh đề</span>
-              <h3 class="exam-title">Tạo đề ngẫu nhiên 25 câu (Đủ 9 chương)</h3>
-              <p class="exam-sub" style="margin: 6px 0 0;">Bốc ngẫu nhiên phủ đủ 9 chương với trọng số ưu tiên Chương 1, tự đổi chỉ số bài tập tính toán và xáo trộn phương án.</p>
-            </div>
-            <div class="exam-card-actions">
-              <button class="btn btn-primary" data-action="quick-custom">∿ Tạo đề 25 câu &amp; Làm ngay</button>
-              <button class="btn btn-outline btn-sm" data-tab="generator">Tùy chọn</button>
-            </div>
-          </article>
 
-          <article class="card exam-card" style="background: linear-gradient(135deg, #ecfeff 0%, #ffffff 55%); border-color: #67e8f9;">
-            <div>
-              <span class="badge badge-teal">Trọng tâm Chương 1</span>
-              <h3 class="exam-title">Luyện tập trung Chương 1 (25 câu)</h3>
-              <p class="exam-sub" style="margin: 6px 0 0;">Tạo nhanh đề 25 câu tập trung mạnh vào Chương 1 (Linh kiện điện tử: thụ động, điôt, BJT, FET, tiristo, vi mạch) kết hợp các chương còn lại.</p>
-            </div>
-            <div class="exam-card-actions">
-              <button class="btn btn-primary" data-action="quick-ch1-boost">Tăng cường Ch.1 (9 chương)</button>
-              <button class="btn btn-outline btn-sm" data-action="quick-ch1-only">Riêng Ch.1</button>
-            </div>
-          </article>
+        <div class="exam-grid">
+          ${BANK_EXAMS.map((exam) => renderExamCard(exam, bestMap)).join("")}
         </div>
       </section>
 
       <section class="section">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Ngân hàng ${BANK_EXAMS.length} Đề thi chuẩn (${ALL_QUESTIONS.length} câu — Phủ trọn ngân hàng)</h2>
-            <p class="section-desc">Làm trọn ${BANK_EXAMS.length} đề là phủ đủ 100% ngân hàng 9 chương (Chương 1–8 và Chương 10, không trùng câu giữa các đề). Mỗi đề gồm 25 câu trộn ngẫu nhiên như đề thi thật — đã hoàn thành ${completedExamsCount}/${BANK_EXAMS.length} đề.</p>
+            <h2 class="section-title">Tạo đề ngẫu nhiên theo đúng form đề mẫu</h2>
+            <p class="section-desc">Muốn luyện thêm đề mới? Bấm 1 lần để sinh ngay đề 25 câu ngẫu nhiên theo đúng phân phối form đề mẫu từ ngân hàng ${ALL_QUESTIONS.length} câu.</p>
           </div>
         </div>
-
-        <div class="filter-bar" role="tablist" aria-label="Lọc danh sách đề">
-          ${BANK_FILTERS.map(
-            (f) =>
-              `<button type="button" class="filter-chip ${state.bankFilter === f.key ? "active" : ""}" data-bank-filter="${f.key}">${f.label}</button>`
-          ).join("")}
-        </div>
-
         <div class="exam-grid">
-          ${
-            visibleExams.length > 0
-              ? visibleExams.map((exam) => renderExamCard(exam, bestMap)).join("")
-              : `<div class="card" style="padding: 24px; grid-column: 1 / -1; text-align: center; color: var(--text-soft);">Không có đề nào trong bộ lọc này.</div>`
-          }
+          <article class="card exam-card featured">
+            <div>
+              <span class="badge badge-emerald">Tự động sinh đề theo form</span>
+              <h3 class="exam-title">Tạo đề ngẫu nhiên 25 câu (60 phút)</h3>
+              <p class="exam-sub" style="margin: 6px 0 0;">Bốc ngẫu nhiên theo đúng tỉ lệ form đề thi mẫu, tự động đổi chỉ số các bài tập tính toán và xáo trộn thứ tự phương án.</p>
+            </div>
+            <div class="exam-card-actions">
+              <button class="btn btn-primary" data-action="quick-custom">∿ Tạo đề 25 câu &amp; Làm ngay</button>
+              <button class="btn btn-outline btn-sm" data-tab="generator">Tùy chọn khác</button>
+            </div>
+          </article>
         </div>
       </section>
     `;
@@ -534,23 +469,22 @@ function renderHome() {
       <section class="hero">
         <div class="hero-grid">
           <div>
-            <div class="hero-badge">∿ Kỹ thuật Điện tử tương tự • 9 Chương (bỏ Ch.9) • 100% tĩnh không API</div>
+            <div class="hero-badge">∿ Kỹ thuật Điện tử tương tự • Form đề thi mẫu • 100% tĩnh không API</div>
             <h1>Luyện thi Trắc nghiệm Kỹ thuật Điện tử tương tự</h1>
-            <p>Mỗi đề 25 câu phân phối đầy đủ 9 chương (ưu tiên mạnh Chương 1) và trộn ngẫu nhiên như đề thi thật. Trong lúc làm bài hệ thống ẩn hoàn toàn đáp án — nộp bài xong xem ngay điểm, danh sách câu sai / câu đúng và bấm vào bất kỳ câu nào để xem lời giải chi tiết.</p>
+            <p>Bộ 4 đề thi chuẩn và công cụ tạo đề ngẫu nhiên (25 câu / 60 phút) được thiết kế theo đúng cấu trúc phân phối của đề thi mẫu thực tế. Trong lúc làm bài hệ thống ẩn hoàn toàn đáp án — nộp bài xong xem ngay điểm, danh sách câu sai / câu đúng và bấm vào bất kỳ câu nào để xem lời giải chi tiết.</p>
             <div class="hero-actions">
               <button class="btn btn-white" data-action="quick-custom">∿ Tạo đề ngẫu nhiên 25 câu</button>
               <button class="btn btn-ghost-light" data-start-fixed="de-1" data-vary="0">Bắt đầu từ Đề 1</button>
-              <button class="btn btn-ghost-light" data-action="quick-ch1-only">Luyện chuyên sâu Chương 1</button>
             </div>
           </div>
           <div class="hero-stats">
             <div class="stat-box">
-              <div class="stat-num">${ALL_QUESTIONS.length}</div>
-              <div class="stat-label">Câu hỏi chuẩn 9 chương</div>
+              <div class="stat-num">${BANK_EXAMS.length}</div>
+              <div class="stat-label">Đề chuẩn theo form mẫu</div>
             </div>
             <div class="stat-box">
-              <div class="stat-num">${BANK_EXAMS.length}</div>
-              <div class="stat-label">Đề ngân hàng 25 câu</div>
+              <div class="stat-num">${ALL_QUESTIONS.length}</div>
+              <div class="stat-label">Câu hỏi trong ngân hàng</div>
             </div>
             <div class="stat-box">
               <div class="stat-num">${UNIQUE_DIAGRAM_COUNT}</div>
@@ -567,7 +501,7 @@ function renderHome() {
       ${tabContent}
     </main>
     <footer class="footer container">
-      Ngân hàng ôn tập học phần <strong>Kỹ thuật Điện tử tương tự</strong> (9 chương: Chương 1–8 &amp; Chương 10 • ${ALL_QUESTIONS.length} câu hỏi kèm lời giải chi tiết). Ứng dụng chạy 100% tĩnh trên trình duyệt — không sử dụng khóa API, không yêu cầu đăng nhập.
+      Hệ thống luyện thi học phần <strong>Kỹ thuật Điện tử tương tự</strong> (4 đề chuẩn &amp; tạo đề ngẫu nhiên theo form đề mẫu từ ngân hàng ${ALL_QUESTIONS.length} câu hỏi kèm lời giải chi tiết). Ứng dụng chạy 100% tĩnh trên trình duyệt — không sử dụng khóa API, không yêu cầu đăng nhập.
     </footer>
   `;
 }
@@ -972,12 +906,6 @@ appEl.addEventListener("click", (e) => {
     return;
   }
 
-  if (btn.dataset.bankFilter) {
-    state.bankFilter = btn.dataset.bankFilter;
-    render();
-    return;
-  }
-
   if (btn.dataset.startFixed) {
     const vary = btn.dataset.vary === "1";
     beginExamSession(startFixedExam(btn.dataset.startFixed, { varyNumbers: vary }));
@@ -989,7 +917,6 @@ appEl.addEventListener("click", (e) => {
     if (p) {
       state.customTotalCount = p.totalCount;
       state.customTimeMinutes = p.time;
-      state.customFocusMode = p.focusMode;
       render();
     }
     return;
@@ -1050,30 +977,7 @@ appEl.addEventListener("click", (e) => {
         generateCustomExam({
           totalCount: 25,
           varyNumbers: true,
-          focusMode: "balanced",
           timeMinutes: 60
-        })
-      );
-      break;
-
-    case "quick-ch1-boost":
-      beginExamSession(
-        generateCustomExam({
-          totalCount: 25,
-          varyNumbers: true,
-          focusMode: "ch1_boost",
-          timeMinutes: 60
-        })
-      );
-      break;
-
-    case "quick-ch1-only":
-      beginExamSession(
-        generateCustomExam({
-          totalCount: 25,
-          varyNumbers: true,
-          focusMode: "ch1_only",
-          timeMinutes: 50
         })
       );
       break;
@@ -1083,7 +987,6 @@ appEl.addEventListener("click", (e) => {
         generateCustomExam({
           totalCount: state.customTotalCount,
           varyNumbers: state.customVaryNumbers,
-          focusMode: state.customFocusMode,
           timeMinutes: state.customTimeMinutes
         })
       );
@@ -1134,7 +1037,6 @@ appEl.addEventListener("click", (e) => {
           generateCustomExam({
             totalCount: state.result.total,
             varyNumbers: state.result.varyNumbers,
-            focusMode: state.result.focusMode || "balanced",
             timeMinutes: state.session?.timeMinutes ?? 60
           })
         );
@@ -1180,9 +1082,6 @@ appEl.addEventListener("change", (e) => {
     state.customTimeMinutes = Number(el.value);
   } else if (el.id === "sel-custom-count") {
     state.customTotalCount = Number(el.value);
-    render();
-  } else if (el.id === "sel-custom-focus") {
-    state.customFocusMode = el.value;
     render();
   }
 });
